@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desk notes AR</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: system-ui, sans-serif; }
+    #status {
+      position: fixed; left: 12px; right: 12px; bottom: 24px; z-index: 10;
+      padding: 12px; border-radius: 8px; text-align: center;
+      background: rgba(0, 0, 0, 0.75); color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="status">Starting camera…</div>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; uiScanning: no; filterMinCF: 0.001; filterBeta: 0.01"
+    color-space="sRGB"
+    renderer="colorManagement: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-assets>
+      <img id="overlay" src="./notes.png">
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <!-- width 1 = width of the paper marker -->
+      <a-plane id="plane" src="#overlay" width="1" height="1" position="0 0 0.01"
+               material="transparent: true; shader: flat"></a-plane>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const statusBox = document.getElementById('status');
+    const scene = document.querySelector('a-scene');
+    const target = document.getElementById('target');
+    const image = document.getElementById('overlay');
+    const plane = document.getElementById('plane');
+
+    // Keep the screenshot's aspect ratio
+    function fitPlane() {
+      plane.setAttribute('height', image.naturalHeight / image.naturalWidth);
+    }
+    function imageFailed() {
+      statusBox.textContent = 'notes.png did not load. Check the file name.';
+    }
+    if (image.complete) {
+      image.naturalWidth ? fitPlane() : imageFailed();
+    } else {
+      image.addEventListener('load', fitPlane);
+      image.addEventListener('error', imageFailed);
+    }
+
+    scene.addEventListener('arReady', () => {
+      statusBox.textContent = 'Point the camera at your paper';
+    });
+    scene.addEventListener('arError', () => {
+      statusBox.textContent = 'Camera failed. Allow camera access and open the page over https.';
+    });
+    target.addEventListener('targetFound', () => { statusBox.hidden = true; });
+    target.addEventListener('targetLost', () => {
+      statusBox.textContent = 'Marker lost. Point at your paper again';
+      statusBox.hidden = false;
+    });
+  </script>
+</body>
+</html>
